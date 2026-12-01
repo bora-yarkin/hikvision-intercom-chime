@@ -173,13 +173,15 @@ def test_talk_needs_the_token(api):
 
 
 def test_talk_without_a_call_is_refused_with_no_call(api):
-    connection, response = raw(
-        api,
-        "POST",
-        "/v1/stations/hall/call/talk",
-        body=iter([b"\xff" * 160]),
-        encode_chunked=True,
-    )
+    # The bridge refuses before reading any audio and closes, so send only the headers:
+    # writing a body here would race the close and fail with a broken pipe.
+    call, _ = api
+    connection = http.client.HTTPConnection("127.0.0.1", call.port, timeout=5)
+    connection.putrequest("POST", "/v1/stations/hall/call/talk")
+    connection.putheader("Authorization", f"Bearer {TOKEN}")
+    connection.putheader("Transfer-Encoding", "chunked")
+    connection.endheaders()
+    response = connection.getresponse()
     assert response.status == 409 and json.loads(response.read()) == {
         "error": "no_call"
     }
