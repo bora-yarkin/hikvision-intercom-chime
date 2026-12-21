@@ -28,6 +28,11 @@ jobs:
           "paho-mqtt>=2.0" aiohasupervisor ha-ffmpeg PyTurboJPEG
           hassil==3.12.1 home-assistant-intents==2026.10.6 gazetteer-matcher==1.1.0
           pymicro-vad==1.0.1 pyspeex-noise==1.0.2 mutagen==1.48.1
+      # Then again under Home Assistant's own pins (package_constraints.txt): without them a newer release of a package
+      # Home Assistant pins (habluetooth 10 on 2026-12-21) breaks the test plugin before any test runs.
+      - run: >
+          uv pip install -c "$(.venv/bin/python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).with_name("package_constraints.txt"))')"
+          pytest-homeassistant-custom-component
       - run: .venv/bin/ruff check .
       - run: .venv/bin/ruff format --check .
       - run: .venv/bin/python -m pytest -q
