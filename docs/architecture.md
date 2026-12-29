@@ -91,6 +91,9 @@ request was accepted; the SDK offers no audibility acknowledgement.
   features are unaffected.
 - Unusable audio storage or a corrupt stored sound: that station's chime reports an error
   state (or is skipped); the cloud features still load.
+- The cloud sometimes answers with a device list that lacks the entry's devices, once or until the next login, while its other
+  requests work. `device_status.py` asks again at once, then logs in again, at most every 10 minutes and ever rarer while that does
+  not help (a device removed from the account). Until the list is complete the entities are unavailable.
 - App configuration is applied with rollback: the previous options are restored if the
   write, restart or start fails, and a failed rollback has its own error.
 

@@ -170,7 +170,7 @@ class HikConnectClient:
                 raise HikConnectError(
                     f"session expired; re-login held off for another {held_off:.0f}s"
                 )
-            _LOGGER.warning("Hik-Connect session expired — re-authenticating")
+            _LOGGER.warning("Renewing the Hik-Connect session")
             self._last_login = monotonic()
             try:
                 self.login()
@@ -181,6 +181,10 @@ class HikConnectClient:
                 )
                 raise
             self._login_backoff = 0.0
+
+    def renew_session(self) -> None:
+        """Log in again although no request was refused; held off like every other re-login."""
+        self._relogin(self._session_id)
 
     # -- devices ----------------------------------------------------------
     def get_devices(self) -> list[HikDevice]:
