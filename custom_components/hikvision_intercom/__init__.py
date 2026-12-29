@@ -34,6 +34,7 @@ from .const import (
     call_signal,
     native_stream_mode,
 )
+from .device_status import DeviceStatusReader
 from .door_call import DoorCall
 from .hikconnect_api import HikConnectAuthError, HikConnectClient, HikConnectError
 from .longlink import HikConnectLongLink
@@ -154,16 +155,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(entry.add_update_listener(_options_updated))
 
+    status_reader = DeviceStatusReader(client, [device.serial for device in devices])
+
     def _status_work() -> dict[str, dict]:
         try:
-            status = client.get_device_status_map()
+            status = status_reader.read()
         except HikConnectError as err:
             raise UpdateFailed(f"status poll failed: {err}") from err
-        missing = [d.serial for d in devices if d.serial not in status]
-        if missing:
-            # The cloud answers an expired session with a well-formed 401 and an
-            # empty device list, so silence here would read as "no data" forever.
-            raise UpdateFailed(f"cloud returned no data for {', '.join(missing)}")
         for dev in devices:
             if dev.locks:
                 try:

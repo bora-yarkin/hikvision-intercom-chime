@@ -241,3 +241,22 @@ async def test_the_call_status_sensor_survives_the_app_lock_left_by_adding_a_sta
     subentry_id = next(iter(entry.subentries))
     assert entry.entry_id in state.attributes["listen_path"]
     assert subentry_id in state.attributes["listen_path"]
+
+
+async def test_one_empty_answer_of_the_cloud_leaves_the_entities_available(
+    hass, cloud, supervisor, entry, aioclient_mock, monkeypatch
+):
+    monkeypatch.setattr(
+        "custom_components.hikvision_intercom.device_status.RETRY_DELAY", 0
+    )
+    mock_bridge(aioclient_mock)
+    await setup(hass, entry)
+    answers = [{}, {SERIAL: {"online": True}}]
+    cloud.get_device_status_map = lambda: answers.pop(0)
+    status = hass.data[DOMAIN][entry.entry_id]["status_coordinator"]
+    await status.async_refresh()
+    assert status.last_update_success and answers == []
+
+    cloud.get_device_status_map = dict
+    await status.async_refresh()
+    assert not status.last_update_success, "a list that stays empty is still a failure"

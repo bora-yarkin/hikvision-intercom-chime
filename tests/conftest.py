@@ -51,6 +51,11 @@ class FakeCloud:
         if self.login_error:
             raise self.login_error
 
+    logins = 0
+
+    def renew_session(self) -> None:
+        self.logins += 1
+
     def get_devices(self):
         return [
             HikDevice(
